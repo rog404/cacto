@@ -1,4 +1,4 @@
-defmodule Octo.EspinhoTest do
+defmodule Cacto.EspinhoTest do
   use ExUnit.Case, async: true
 
   alias Fixtures.{Post, User}

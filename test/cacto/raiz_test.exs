@@ -1,4 +1,4 @@
-defmodule Octo.RaizTest do
+defmodule Cacto.RaizTest do
   use ExUnit.Case, async: true
 
   alias Fixtures.User

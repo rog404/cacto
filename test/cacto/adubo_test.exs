@@ -1,4 +1,4 @@
-defmodule Octo.AduboTest do
+defmodule Cacto.AduboTest do
   use ExUnit.Case, async: true
 
   @test_config [
