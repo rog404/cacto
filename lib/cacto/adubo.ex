@@ -233,8 +233,12 @@ defmodule Cacto.Adubo do
 
       {:ok, first_conn} ->
         rest_conn =
-          for _ <- 2..pool_size do
-            new_connection(config)
+          if pool_size > 1 do
+            for _ <- 2..pool_size do
+              new_connection(config)
+            end
+          else
+            []
           end
 
         connections = [{:ok, first_conn} | rest_conn]

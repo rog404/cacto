@@ -1,22 +1,39 @@
 defmodule Cacto.Raiz do
   defmacro __using__(opts) do
     quote do
-      @adubo_name unquote(opts[:adubo])
+      @pool_name unquote(opts[:adubo])
+      @espinho_module unquote(infer_schema_module(__CALLER__.module))
 
-      def get_by(espinho, clauses) when is_list(clauses) do
-        Cacto.Raiz.get_by(@adubo_name, espinho, clauses)
+      def get_by(clauses) when is_list(clauses) do
+        Cacto.Raiz.get_by(@pool_name, @espinho_module, clauses)
       end
     end
   end
 
-  def get_by(adubo_name, espinho, clauses) when is_list(clauses) do
+  defp infer_schema_module(repo_module) do
+    module_parts = Module.split(repo_module)
+
+    case List.last(module_parts) do
+      module_name when is_binary(module_name) ->
+        schema_name = String.replace_suffix(module_name, "Repo", "")
+
+        namespace = Enum.drop(module_parts, -1)
+
+        Module.concat(namespace ++ [schema_name])
+
+      _ ->
+        raise ArgumentError, "Cannot infer schema module from #{inspect(repo_module)}"
+    end
+  end
+
+  def get_by(pool_name, espinho, clauses) when is_list(clauses) do
     source = espinho.__espinho__(:source)
 
     {where_clause, params} = build_where_clause(clauses)
 
     query = "SELECT * FROM #{source}#{where_clause}"
 
-    Cacto.Adubo.fertilizar(adubo_name, fn conn ->
+    Cacto.Adubo.fertilizar(pool_name, fn conn ->
       case Postgrex.query(conn, query, params) do
         {:ok, %{num_rows: 0}} ->
           nil

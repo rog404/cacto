@@ -1,21 +1,11 @@
 defmodule Cacto.AduboTest do
   use ExUnit.Case, async: true
 
-  @test_config [
-    hostname: "localhost",
-    port: 5432,
-    username: "postgres",
-    password: "postgres",
-    database: "postgres",
-    pool_size: 3,
-    timeout: 1000
-  ]
-
   describe "preparar_solo/2" do
     test "creates pool with valid configuration" do
-      pool_name = :"test_pool_#{:rand.uniform(10000)}"
+      pool_name = TestDB.unique_pool_name()
 
-      assert {:ok, pid} = Cacto.Adubo.preparar_solo(pool_name, @test_config)
+      assert {:ok, pid} = Cacto.Adubo.preparar_solo(pool_name, TestDB.config())
       assert is_pid(pid)
       assert Process.alive?(pid)
 
@@ -23,12 +13,8 @@ defmodule Cacto.AduboTest do
     end
 
     test "fails with invalid configuration" do
-      pool_name = :"test_invalid_pool_#{:rand.uniform(10000)}"
-
-      invalid_config = [
-        hostname: "invalid_host",
-        database: "invalid_db"
-      ]
+      pool_name = TestDB.unique_pool_name()
+      invalid_config = [hostname: "invalid_host", database: "invalid_db"]
 
       assert {:error, _reason} = Cacto.Adubo.preparar_solo(pool_name, invalid_config)
     end
@@ -36,9 +22,8 @@ defmodule Cacto.AduboTest do
 
   describe "fertilizar/2" do
     setup do
-      pool_name = :"test_pool_#{:rand.uniform(10000)}"
-
-      start_supervised!({Cacto.Adubo, {pool_name, @test_config}}, id: pool_name)
+      pool_name = TestDB.unique_pool_name()
+      start_supervised!({Cacto.Adubo, {pool_name, TestDB.config()}}, id: pool_name)
       {:ok, pool_name: pool_name}
     end
 

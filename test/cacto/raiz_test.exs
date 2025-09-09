@@ -1,62 +1,26 @@
 defmodule Cacto.RaizTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
 
   alias Fixtures.User
 
-  @test_config [
-    hostname: "localhost",
-    port: 5432,
-    username: "postgres",
-    password: "postgres",
-    database: "postgres",
-    pool_size: 3,
-    timeout: 1000
-  ]
+  describe "macro generation" do
+    test "using Cacto.Raiz generates get_by/1 function" do
+      defmodule TestMacroRepo do
+        use Cacto.Raiz, adubo: :test_pool
+      end
 
-  describe "get_by/2" do
+      assert function_exported?(TestMacroRepo, :get_by, 1)
+      refute function_exported?(TestMacroRepo, :get_by, 2)
+    end
+  end
+
+  describe "get_by/3 internal function" do
     setup do
-      pool_name = :test_pool_raiz
-      start_supervised!({Cacto.Adubo, {pool_name, @test_config}}, id: pool_name)
+      pool_name = TestDB.unique_pool_name()
+      start_supervised!({Cacto.Adubo, {pool_name, TestDB.config()}}, id: pool_name)
 
-      Cacto.Adubo.fertilizar(pool_name, fn conn ->
-        Postgrex.query!(conn, "DROP TABLE IF EXISTS users CASCADE", [])
-
-        Postgrex.query!(
-          conn,
-          """
-          CREATE TABLE users (
-            id SERIAL PRIMARY KEY,
-            name VARCHAR(100),
-            email VARCHAR(100),
-            age INTEGER,
-            salary DECIMAL,
-            active BOOLEAN,
-            birth_date DATE,
-            created_at TIMESTAMP
-          )
-          """,
-          []
-        )
-      end)
-
-      Cacto.Adubo.fertilizar(pool_name, fn conn ->
-        Postgrex.query!(
-          conn,
-          """
-          INSERT INTO users (name, email, age, salary, active, birth_date, created_at) 
-          VALUES 
-            ('Alice', 'alice@test.com', 25, 5000.0, true, '1999-01-15', '2024-01-01 10:00:00'),
-            ('Bob', 'bob@test.com', 30, 6000.0, false, '1994-05-20', '2024-01-02 11:00:00')
-          """,
-          []
-        )
-      end)
-
-      on_exit(fn ->
-        Cacto.Adubo.fertilizar(pool_name, fn conn ->
-          Postgrex.query!(conn, "DROP TABLE IF EXISTS users CASCADE", [])
-        end)
-      end)
+      TestDB.setup_users_table(pool_name)
+      TestDB.insert_test_users(pool_name)
 
       {:ok, pool_name: pool_name}
     end
@@ -83,8 +47,8 @@ defmodule Cacto.RaizTest do
         Postgrex.query!(
           conn,
           """
-          INSERT INTO users (name, email, age, salary, active, birth_date, created_at) 
-          VALUES ('Charlie', 'charlie@test.com', 25, 4000.0, true, '1999-03-10', '2024-01-03 12:00:00')
+            INSERT INTO users (name, email, age, salary, active, birth_date, created_at) 
+            VALUES ('Charlie', 'charlie@test.com', 25, 4000.0, true, '1999-03-10', '2024-01-03 12:00:00')
           """,
           []
         )
