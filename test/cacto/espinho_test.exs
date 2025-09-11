@@ -1,7 +1,7 @@
 defmodule Cacto.EspinhoTest do
   use ExUnit.Case, async: true
 
-  alias Fixtures.{Post, User}
+  alias Fixtures.{Post, User, UserWithRequired}
 
   describe "espinho definition" do
     test "defines source table name" do
@@ -118,6 +118,16 @@ defmodule Cacto.EspinhoTest do
 
       assert EspinhoTodosTipos.__espinho__(:source) == "all_types"
       assert length(EspinhoTodosTipos.__espinho__(:campos)) == 6
+    end
+  end
+
+  describe "required fields" do
+    test "defines required fields correctly" do
+      assert UserWithRequired.__espinho__(:campos_obrigatorios) == [:email, :name]
+    end
+
+    test "normal User now has required fields" do
+      assert User.__espinho__(:campos_obrigatorios) == [:email, :name]
     end
   end
 end

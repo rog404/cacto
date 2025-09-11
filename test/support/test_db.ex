@@ -21,7 +21,7 @@ defmodule TestDB do
           CREATE TABLE users (
             id SERIAL PRIMARY KEY,
             name VARCHAR(100),
-            email VARCHAR(100),
+            email VARCHAR(100) UNIQUE,
             age INTEGER,
             salary DECIMAL,
             active BOOLEAN,
