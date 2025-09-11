@@ -3,8 +3,8 @@ defmodule Blog.Post do
 
   espinho "posts" do
     campo :id, :integer
-    campo :title, :string
-    campo :content, :string
+    campo :title, :string, required: true
+    campo :content, :string, required: true
     campo :published, :boolean
     campo :created_at, :datetime
   end

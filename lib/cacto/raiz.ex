@@ -7,6 +7,15 @@ defmodule Cacto.Raiz do
       def get_by(clauses) when is_list(clauses) do
         Cacto.Raiz.get_by(@pool_name, @espinho_module, clauses)
       end
+
+      def insert(%Cacto.Broto{} = broto) do
+        Cacto.Raiz.insert(@pool_name, @espinho_module, broto)
+      end
+
+      def insert(params) when is_map(params) do
+        broto = Cacto.Broto.cast(@espinho_module, params)
+        Cacto.Raiz.insert(@pool_name, @espinho_module, broto)
+      end
     end
   end
 
@@ -63,6 +72,44 @@ defmodule Cacto.Raiz do
 
     where_clause = " WHERE " <> Enum.join(conditions, " AND ")
     {where_clause, params}
+  end
+
+  def insert(pool_name, espinho, %Cacto.Broto{} = broto) do
+    unless Cacto.Broto.valid?(broto) do
+      {:error, broto}
+    else
+      changes = Cacto.Broto.changes(broto)
+
+      if Enum.empty?(changes) do
+        {:error, "No changes to insert"}
+      else
+        source = espinho.__espinho__(:source)
+
+        {fields, placeholders, values} = build_insert_query_parts(changes)
+
+        query = "INSERT INTO #{source} (#{fields}) VALUES (#{placeholders}) RETURNING *"
+
+        Cacto.Adubo.fertilizar(pool_name, fn conn ->
+          case Postgrex.query(conn, query, values) do
+            {:ok, %{num_rows: 1, columns: columns, rows: [row]}} ->
+              new_struct = build_struct(espinho, columns, row)
+              {:ok, new_struct}
+
+            {:error, reason} ->
+              {:error, "Database error: #{inspect(reason)}"}
+          end
+        end)
+      end
+    end
+  end
+
+  defp build_insert_query_parts(changes) do
+    {fields, values} = Enum.unzip(changes)
+
+    fields_str = fields |> Enum.map(&to_string/1) |> Enum.join(", ")
+    placeholders = 1..length(values) |> Enum.map(&"$#{&1}") |> Enum.join(", ")
+
+    {fields_str, placeholders, values}
   end
 
   defp build_struct(espinho, columns, row) do

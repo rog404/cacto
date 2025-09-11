@@ -9,6 +9,7 @@ Cacto is a simplified ORM built from scratch in Elixir, using nature metaphors t
 Cacto brings Brazilian naming to the ORM world, using familiar nature terms:
 - **Espinho** (Schema) - Defines your data structure
 - **Adubo** (Connection Pool) - Manages PostgreSQL connections efficiently
+- **Broto** (Changeset) - Validates and prepares data for database operations
 - **Raiz** (Repository) - Searches and manipulates database data
 
 ## 🚀 Installation
@@ -18,7 +19,7 @@ Add `cacto` to your dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:cacto, "~> 0.1.0"},
+    {:cacto, "~> 0.2.0"},
     {:postgrex, "~> 0.21"}
   ]
 end
@@ -40,8 +41,9 @@ defmodule MyApp.User do
 
   espinho "users" do
     campo :id, :integer
-    campo :name, :string
-    campo :email, :string
+    campo :name, :string, required: true
+    campo :email, :string, required: true
+    campo :age, :integer
     campo :created_at, :datetime
   end
 end
@@ -113,10 +115,17 @@ The test database runs on port 5433 to avoid conflicts with local PostgreSQL ins
 - Automatic recovery of bad connections
 - Configurable timeout
 
+#### `Cacto.Broto` - Changeset Validation
+- Data casting and validation
+- Type-safe parameter handling
+- Required field validation
+- Error accumulation and reporting
+
 #### `Cacto.Raiz` - Repository Pattern
 - SQL query abstraction
 - Automatic WHERE clause construction
 - Result mapping to structs
+- Database insert operations
 
 ### Supported Types
 
@@ -142,11 +151,20 @@ The test database runs on port 5433 to avoid conflicts with local PostgreSQL ins
 - ✅ Automatic metadata
 - ✅ Native struct support
 
+### Changeset Validation (NEW in v0.2)
+- ✅ Automatic data casting with type validation
+- ✅ Automatic required field validation (schema-based)
+- ✅ Schema-based field filtering
+- ✅ Error accumulation
+- ✅ Support for all schema types
+- ✅ Zero-configuration approach
+
 ### Repository Pattern  
 - ✅ Type-safe queries
 - ✅ Automatic mapping
 - ✅ Dynamic WHERE construction
-- ⏳ Insert/Update/Delete (coming in v0.2)
+- ✅ Insert operations with changesets
+- ⏳ Update/Delete (coming in v0.3)
 
 ## 📊 Complete Example
 
@@ -177,15 +195,58 @@ defmodule Blog.PostRepo do
   use Cacto.Raiz, adubo: :blog_pool
 end
 
-# 4. Use it  
+# 4. Find records
 post = Blog.PostRepo.get_by(id: 42)
 published_post = Blog.PostRepo.get_by(published: true)
+
+# 5. Create new records with Broto (Changeset)
+params = %{
+  "title" => "My New Post",
+  "content" => "This is the content of my post",
+  "published" => true
+}
+
+# Automatically uses all fields from schema and validates required fields
+case Blog.PostRepo.insert(params) do
+  {:ok, post} -> 
+    IO.puts("Post created with ID: #{post.id}")
+  {:error, broto} -> 
+    IO.inspect(Cacto.Broto.errors(broto))
+end
 ```
 
-## 🌟 Next Steps - Release 0.2 (Optional)
+## 🎯 What's New in v0.2
 
-### Changeset Module Implementation
-Implementation of the Changeset module that allows `cast/3` for a Schema with only the specified fields, validating data types. The module should also implement the `validate_required/2` function.
+### 🌱 Broto (Changeset) Module
+The new Broto module brings powerful data validation and casting:
 
-### Repository Insert Function
-Implementation of the `insert/1` function for the Repo module, which will receive a Changeset struct and create the row in the database.
+```elixir
+# Define schema with required fields
+defmodule MyApp.User do
+  use Cacto.Espinho
+
+  espinho "users" do
+    campo :name, :string, required: true
+    campo :email, :string, required: true
+    campo :age, :integer
+  end
+end
+
+# Insert directly - validation happens automatically
+case MyApp.UserRepo.insert(%{"name" => "João", "age" => "30"}) do
+  {:ok, user} -> IO.puts("User created!")
+  {:error, broto} -> IO.inspect(Cacto.Broto.errors(broto))
+  # Errors: [email: "is required"]
+end
+```
+
+### 🌿 Enhanced Repository
+Repositories now support insert operations:
+
+```elixir
+# Insert directly with params - automatic type casting and validation
+{:ok, user} = MyApp.UserRepo.insert(%{"name" => "João", "email" => "joao@test.com"})
+
+# Returns the inserted struct with generated fields
+IO.puts("New user ID: #{user.id}")
+```

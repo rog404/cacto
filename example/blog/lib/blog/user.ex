@@ -3,8 +3,8 @@ defmodule Blog.User do
 
   espinho "users" do
     campo :id, :integer
-    campo :name, :string
-    campo :email, :string
+    campo :name, :string, required: true
+    campo :email, :string, required: true
     campo :active, :boolean
     campo :created_at, :datetime
   end

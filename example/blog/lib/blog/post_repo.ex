@@ -1,3 +1,3 @@
 defmodule Blog.PostRepo do
-  use Cacto.Raiz, adubo: :blog_pool
+  use Cacto.Raiz, adubo: :users_pool
 end
