@@ -67,10 +67,17 @@ defmodule MyApp.UserRepo do
   use Cacto.Raiz, adubo: :main_pool
 end
 
-# Find user
-user = MyApp.UserRepo.get_by(MyApp.User, id: 1)
-user = MyApp.UserRepo.get_by(MyApp.User, email: "user@example.com")
+# Find user by ID
+user = MyApp.UserRepo.get_by(id: 1)
+
+# Find user by email
+user = MyApp.UserRepo.get_by(email: "user@example.com")
+
+# Find user by multiple criteria
+user = MyApp.UserRepo.get_by(name: "João", active: true)
 ```
+
+> **Note:** The schema module is automatically inferred from the repository name. `UserRepo` → `User`
 
 ### Executing Custom Queries
 
@@ -182,10 +189,101 @@ post = Blog.PostRepo.get_by(id: 42)
 published_post = Blog.PostRepo.get_by(published: true)
 ```
 
-## 🌟 Next Steps - Release 0.2 (Optional)
+## 📖 Order of Operations
 
-### Changeset Module Implementation
-Implementation of the Changeset module that allows `cast/3` for a Schema with only the specified fields, validating data types. The module should also implement the `validate_required/2` function.
+When using Cacto, follow this sequence of operations:
 
-### Repository Insert Function
-Implementation of the `insert/1` function for the Repo module, which will receive a Changeset struct and create the row in the database.
+1. **Define Schema (Espinho)** - Create your data structure with field types
+2. **Configure Connection Pool (Adubo)** - Start the PostgreSQL connection pool
+3. **Create Repository (Raiz)** - Define your repository module linked to the pool
+4. **Execute Queries** - Use repository functions to interact with the database
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  1. Espinho (Schema)                                        │
+│     └── Defines: table name, fields, types                  │
+│                                                             │
+│  2. Adubo (Connection Pool)                                 │
+│     └── Manages: PostgreSQL connections                     │
+│                                                             │
+│  3. Raiz (Repository)                                       │
+│     └── Links: Espinho + Adubo                              │
+│     └── Provides: get_by/1, (future: insert/1, update/2)    │
+│                                                             │
+│  4. Application                                             │
+│     └── Uses: Repository functions for database operations  │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### Naming Convention
+
+The repository automatically infers the schema module from its name:
+
+| Repository Module | Inferred Schema |
+|-------------------|-----------------|
+| `Blog.PostRepo`   | `Blog.Post`     |
+| `MyApp.UserRepo`  | `MyApp.User`    |
+| `Store.ProductRepo` | `Store.Product` |
+
+## 🌟 Roadmap - Release 0.2
+
+### Changeset Module (`Cacto.Mutação`)
+
+A validation module for data transformations:
+
+```elixir
+# Future API
+defmodule MyApp.User do
+  use Cacto.Espinho
+
+  espinho "users" do
+    campo :name, :string
+    campo :email, :string
+    campo :age, :integer
+  end
+end
+
+# Cast and validate data
+changeset = Cacto.Mutação.cast(%MyApp.User{}, params, [:name, :email, :age])
+changeset = Cacto.Mutação.validate_required(changeset, [:name, :email])
+```
+
+**Planned Features:**
+- `cast/3` - Cast external data to schema fields with type validation
+- `validate_required/2` - Ensure required fields are present
+- `validate_format/3` - Validate field format with regex
+- `validate_length/3` - Validate string length constraints
+
+### Repository Write Operations
+
+Extending `Cacto.Raiz` with write capabilities:
+
+```elixir
+# Future API
+defmodule MyApp.UserRepo do
+  use Cacto.Raiz, adubo: :main_pool
+end
+
+# Insert new record
+{:ok, user} = MyApp.UserRepo.insert(changeset)
+
+# Update existing record
+{:ok, user} = MyApp.UserRepo.update(user, changeset)
+
+# Delete record
+{:ok, _} = MyApp.UserRepo.delete(user)
+```
+
+**Planned Features:**
+- `insert/1` - Insert new records from changesets
+- `update/2` - Update existing records
+- `delete/1` - Delete records from database
+- `all/0` - Fetch all records from table
+
+## 📜 License
+
+MIT License - See [LICENSE](LICENSE) for details.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit issues and pull requests.
